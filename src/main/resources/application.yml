@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: rikkeipay-assistant
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: "http://localhost:3000/api/public/otel/v1/traces"
+      headers:
+        Authorization: "Basic cGstdGVzdDpzay10ZXN0" # Base64 of pk-test:sk-test
+  
+# Cấu hình OpenTelemetry Batch Span Processor
+# Cơ chế này giúp thu thập các Span và gửi theo lô (batch), giảm tải overhead mạng
+# và ngăn chặn việc blocking luồng chính khi endpoint tracing bị chậm hoặc sập.
+otel:
+  bsp:
+    # max-queue-size: Kích thước tối đa của hàng đợi (số lượng span) lưu trong RAM.
+    # Nếu hàng đợi đầy, các span mới sẽ bị DROP (bỏ qua) để không block luồng xử lý giao dịch.
+    max-queue-size: 2048
+    
+    # schedule-delay: Thời gian trễ giữa các lần gửi batch.
+    schedule-delay: 5000
+    
+    # max-export-batch-size: Số lượng span tối đa được gửi đi trong mỗi batch.
+    max-export-batch-size: 512
+    
+    # export-timeout: Thời gian timeout cho mỗi lần gửi dữ liệu tới backend (Langfuse).
+    # Nếu quá thời gian này, quá trình gửi bị huỷ bỏ để giải phóng luồng xuất.
+    export-timeout: 30000
